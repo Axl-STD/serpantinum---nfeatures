@@ -4,7 +4,7 @@
 set -euo pipefail
 
 PAYLOAD="${XDG_DATA_HOME:-$HOME/.local/share}/serpantinum-overlay/display-manager"
-INSTALLED="${XDG_DATA_HOME:-$HOME/.local/share}/serpantinum/src/quickshell/guide/displaymgr/display_txn.py"
+INSTALLED="${XDG_DATA_HOME:-$HOME/.local/share}/serpantinum/current/src/quickshell/guide/displaymgr/display_txn.py"
 
 txn_script() {
     # Prefer the installed copy (the one the shell runs); fall back to the payload, which

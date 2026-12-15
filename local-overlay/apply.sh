@@ -12,6 +12,8 @@ set -euo pipefail
 
 PAYLOAD="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 TARGET="${SERPANTINUM_TARGET:-$HOME/.local/share/serpantinum}"
+# Since 2.7 the install is versions/<ver> (read-only hardlinks to objects/) with a "current" link.
+[[ -L "$TARGET/current" ]] && TARGET="$(readlink -f "$TARGET/current")"
 STATE="${SERPANTINUM_OVERLAY_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum-overlay}"
 LOG="$STATE/display-manager.log"
 QUIET=false
@@ -53,6 +55,7 @@ if ! diff -rq --exclude=__pycache__ "$PAYLOAD/displaymgr" "$QS/guide/displaymgr"
     cp -a "$PAYLOAD/displaymgr" "$tmp"
     find "$tmp" -name __pycache__ -prune -exec rm -rf {} +
     chmod +x "$tmp/display_txn.py"
+    chmod -R u+w "$QS/guide/displaymgr" 2>/dev/null || true
     rm -rf "$QS/guide/displaymgr"
     mv "$tmp" "$QS/guide/displaymgr"
     log "module: installed guide/displaymgr"
@@ -61,10 +64,10 @@ fi
 
 # 2 + 3. Language keys and the menu entry (python: JSON merge and exact text edit).
 set +e
-py_out=$(python3 -I - "$PAYLOAD/displaymgr/strings" "$LANGS" "$POPUP" "$TARGET" "$BACKUP" 2>&1 <<'PY'
+py_out=$(python3 -I - "$PAYLOAD/displaymgr/strings" "$LANGS" "$POPUP" "$TARGET" "$BACKUP" "$QS/guide/display/DisplayMonitorCard.qml" 2>&1 <<'PY'
 import json, os, re, shutil, sys
 
-strings_dir, langs_dir, popup, target, backup = sys.argv[1:6]
+strings_dir, langs_dir, popup, target, backup, card = sys.argv[1:7]
 
 def save_backup(path):
     rel = os.path.relpath(path, target)
@@ -76,7 +79,7 @@ def write_atomic(path, text):
     tmp = path + ".overlay-tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
-    shutil.copymode(path, tmp)
+    os.chmod(tmp, 0o644)
     os.replace(tmp, path)
 
 def merge_missing(dst, src):
@@ -138,6 +141,23 @@ if MARK not in src:
             sys.exit("menu: verification failed")
     print("menu: added Display > Monitors")
     changed = True
+
+# Upstream's own monitor card also toggles outputs and sets the scale live, which fights the
+# Monitors page (its saved layout and keep-or-revert). Hide just those two rows there.
+if os.path.isfile(card):
+    with open(card, encoding="utf-8") as f:
+        src = f.read()
+    src2 = src
+    for sid in ("display_monitor_enable_", "display_uiscale_"):
+        src2 = re.sub(r'(SettingsRow \{\n[ \t]*)visible: (?!false && )([^\n]*)(\n(?:[^\n]*\n){0,3}[ \t]*settingId: "' + sid + ')',
+                      r'\1visible: false && \2\3', src2, count=1)
+    if src2 != src:
+        save_backup(card)
+        write_atomic(card, src2)
+        print("display: hid upstream Enable Monitor / UI scale rows")
+        changed = True
+    elif src.count("visible: false && ") < 2:
+        print("display: upstream monitor card rows not found; Enable/Scale may still be shown there", file=sys.stderr)
 
 PY
 )
