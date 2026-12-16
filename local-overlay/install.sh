@@ -46,6 +46,7 @@ tmp="$PAYLOAD.new"
 rm -rf "$tmp"
 mkdir -p "$tmp"
 cp -a "$src" "$tmp/displaymgr"
+cp -a "$REPO/local-overlay/sysmon-gpu" "$tmp/sysmon-gpu"
 find "$tmp" -name __pycache__ -prune -exec rm -rf {} +
 install -m 755 "$REPO/local-overlay/apply.sh" "$tmp/apply.sh"
 install -m 755 "$REPO/local-overlay/serpantinum-display" "$tmp/serpantinum-display"

@@ -24,6 +24,20 @@ every update.
 - If upstream changes the Display subtabs so the anchor is not found, the menu line is not
   added, the error is logged and a notification is shown.
 
+## GPU and fans (System panel and bar)
+
+`sysmon-gpu/` adds GPU usage, GPU temperature and CPU/GPU fan speeds:
+
+- Quick actions → System uses `SystemUsageAdvanced.qml` (CPU, CPU temp, GPU, GPU temp, disk,
+  fans, RAM, net) instead of upstream's panel.
+- Bar sysmon gets two optional stats, `gpu` and `gputemp` (Settings → Bar → Sysmon).
+- Data comes from `nvidia-smi` and the `cpu_fan`/`gpu_fan` hwmon labels (ASUS laptops); without
+  them the cards show `--`. A runtime-suspended dGPU is not queried, so it is not woken up.
+- Fan bars are scaled to 5800 RPM (`fanMax` in `GpuData.qml`).
+- `apply.sh` patches each upstream file completely or not at all; if an anchor is missing it
+  logs it and notifies. `--uninstall` does not revert these patches: use the backups or
+  reinstall Serpantinum.
+
 ## CLI (works from a TTY)
 
     serpantinum-display rescue|status|revert|confirm|reapply|log

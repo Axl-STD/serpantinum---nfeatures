@@ -3,7 +3,7 @@
 #
 # Idempotent: it only writes what is missing or different, so running it again (by hand,
 # at login, or from the path unit after an update) changes nothing when all is in place.
-# It touches exactly three things inside the install:
+# It touches these things inside the install (plus the GPU/fan files listed in README.md):
 #   1. src/quickshell/guide/displaymgr/          (our module; upstream has no such dir)
 #   2. src/assets/languages/*.json               (adds OUR keys only when missing)
 #   3. src/quickshell/guide/GuidePopup.qml       (one subtab line under Display)
@@ -166,6 +166,17 @@ set -e
 [[ -n "$py_out" ]] && while IFS= read -r line; do log "$line"; done <<< "$py_out"
 [[ $rc -eq 0 ]] || fail "overlay only partly applied (see $LOG)."
 [[ -n "$py_out" ]] && changed=1
+
+# 4. GPU usage/temperature and fan speeds (bar circles + quick actions System panel).
+if [[ -d "$PAYLOAD/sysmon-gpu" ]]; then
+    set +e
+    sm_out=$(python3 -I "$PAYLOAD/sysmon-gpu/apply-sysmon.py" "$PAYLOAD/sysmon-gpu" "$QS" "$TARGET" "$BACKUP" 2>&1)
+    rc=$?
+    set -e
+    [[ -n "$sm_out" ]] && while IFS= read -r line; do log "$line"; done <<< "$sm_out"
+    [[ $rc -eq 0 ]] || fail "GPU/fan overlay only partly applied (see $LOG)."
+    [[ -n "$sm_out" ]] && changed=1
+fi
 
 if [[ $changed -eq 1 ]]; then
     log "applied (backup in $BACKUP)"
